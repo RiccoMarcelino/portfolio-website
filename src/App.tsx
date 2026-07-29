@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Analytics } from "@vercel/analytics/react"
 import LoadingScreen from "./loader/LoadingScreen"
 
 export default function App() {
@@ -8,7 +9,12 @@ export default function App() {
   const [run, setRun] = useState(0)
 
   if (!entered) {
-    return <LoadingScreen key={run} onEnter={() => setEntered(true)} />
+    return (
+      <>
+        <LoadingScreen key={run} onEnter={() => setEntered(true)} />
+        <Analytics />
+      </>
+    )
   }
 
   // ── Landing page: intentionally empty ───────────────────────────────────
@@ -25,6 +31,7 @@ export default function App() {
       >
         replay loading sequence
       </button>
+      <Analytics />
     </main>
   )
 }
