@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
+
+# Captures are hundreds of MB — keep them out of git.
+# Use Git LFS or a CDN/object store and reference them from src/loader/assets.ts
+public/assets/*.splat
+public/assets/*.ksplat
+public/assets/*.ply
