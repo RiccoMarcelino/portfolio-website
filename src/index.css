@@ -7,7 +7,9 @@
 :root {
   --bg: #060606;
   --fg: #f2f2f2;
-  --muted: #6b6b6b;
+  /* Lifted well off the old #6b6b6b: everything secondary now sits over a lit
+     vortex rather than flat black, and at that value it disappeared into it. */
+  --muted: #a6a6a6;
   --dim: #2a2a2a;
   --accent: #c6f24e;
   --pink: #ff3d81;
@@ -17,6 +19,12 @@
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --pad: clamp(16px, 3vw, 40px);
+
+  /* Carried by everything that sits over the vortex. The tight one keeps a
+     glyph's own edge crisp, the wide one separates it from whatever is
+     passing behind. */
+  --lift:
+    0 0 2px rgb(0 0 0 / 0.75), 0 2px 16px rgb(0 0 0 / 0.85);
 }
 
 * {
@@ -63,6 +71,66 @@ body {
   pointer-events: none;
 }
 
+/* Whichever motion field this visit drew. Same z-index as the dot field and
+   written first, so DOM order alone decides that it paints underneath. Each has
+   its own entrance inside its canvas; this fade only covers the frames before
+   the first of anything is drawn, so the layer never pops in as a lit
+   rectangle. */
+.backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  animation: vortex-in 1400ms ease-out both;
+}
+
+@keyframes vortex-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Between the tornado and everything else. Text has to win over a moving,
+   self-lit background, and it cannot do that on colour alone — so the middle,
+   where the scenes sit, and the top and bottom bands, where the HUD sits, are
+   dropped back toward the page colour. The vortex stays bright at the edges,
+   which is where it reads best anyway. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 68% 52% at 50% 50%,
+      rgb(6 6 6 / var(--scrim-core)) 0%,
+      rgb(6 6 6 / 0.66) 42%,
+      rgb(6 6 6 / 0.22) 74%,
+      rgb(6 6 6 / 0) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(6 6 6 / 0.72) 0%,
+      rgb(6 6 6 / 0) 20%,
+      rgb(6 6 6 / 0) 74%,
+      rgb(6 6 6 / 0.8) 100%
+    );
+}
+
+/* How hard the middle is held back depends on what is behind it. The tornado
+   is a wall of lit strands and needs the full weight; the accretion disk is
+   sparse and mostly dark, and the same weight erases it. */
+.scrim {
+  --scrim-core: 0.86;
+}
+
+.scrim[data-backdrop="blackhole"] {
+  --scrim-core: 0.55;
+}
+
 .field {
   position: absolute;
   inset: 0;
@@ -80,6 +148,7 @@ body {
   justify-content: center;
   padding: calc(var(--pad) * 2.6) var(--pad);
   pointer-events: none;
+  text-shadow: var(--lift);
 }
 
 /* Scenes fade+lift in on mount. The director remounts via `key`, so this
@@ -114,6 +183,7 @@ body {
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-shadow: var(--lift);
 }
 
 .hud > div {
@@ -547,87 +617,252 @@ body {
   animation: none;
 }
 
-/* ENTER gate */
+/* ENTER gate. A dead frame until the bytes are in, then the link — hovering it
+   floats a still of what is on the other side. */
 
-.fin-enter {
+.fin-gate {
   margin-top: 10px;
-  padding: 20px 26px;
+  padding: 22px 26px;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   width: 100%;
   border: 1px solid rgb(255 255 255 / 0.14);
-  background: transparent;
-  color: var(--muted);
+  background: rgb(6 6 6 / 0.4);
+  backdrop-filter: blur(8px);
   font-family: var(--mono);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  cursor: not-allowed;
   opacity: 0.35;
+  pointer-events: none;
   transition:
     opacity 500ms ease,
-    border-color 300ms ease,
-    background 300ms ease,
-    color 300ms ease;
+    border-color 300ms ease;
 }
 
-.fin-enter[data-ready="true"] {
+.fin-gate[data-ready="true"] {
   opacity: 1;
-  cursor: pointer;
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
+  border-color: rgb(198 242 78 / 0.4);
+  pointer-events: auto;
 }
 
-.fin-enter[data-ready="true"]:hover {
-  box-shadow: 0 0 40px rgb(198 242 78 / 0.35);
-}
-
-.fin-enter-label {
-  font-size: 16px;
-  font-weight: 700;
+/* The word before it can be pressed — same weight and size the link takes, so
+   nothing shifts when it goes live. */
+.fin-gate-waiting {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(34px, 6vw, 56px);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-transform: none;
+  color: var(--muted);
 }
 
 .fin-enter-hint {
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: none;
-  opacity: 0.7;
+  color: var(--muted);
+  opacity: 0.85;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Post-loader site (intentionally empty for now)
+   SplatScene — past the gate
    ───────────────────────────────────────────────────────────────────────── */
 
-.site {
+.scene {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--bg);
   animation: scene-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.site-replay {
-  padding: 12px 20px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: transparent;
-  color: var(--muted);
+/* The canvas Spark draws into. It is dropped in by hand rather than rendered,
+   so it is styled by element. */
+.scene > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The whole surface is the control: dragging it looks around. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.scene > canvas:active {
+  cursor: grabbing;
+}
+
+.scene-hud {
+  position: absolute;
+  inset: var(--pad) var(--pad) auto var(--pad);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   font-family: var(--mono);
   font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: var(--lift);
+  pointer-events: none;
+}
+
+.scene-exit {
+  padding: 9px 16px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(6 6 6 / 0.45);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  font: inherit;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   cursor: pointer;
+  pointer-events: auto;
   transition:
     color 250ms ease,
     border-color 250ms ease;
 }
 
-.site-replay:hover {
+.scene-exit:hover {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+.scene-stage[data-stage="failed"] {
+  color: var(--pink);
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+/* Resolution picker. Which copy of the capture is on screen — and what asking
+   for the next one up will cost. */
+.scene-levels {
+  display: flex;
+  gap: 1px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.08);
+  pointer-events: auto;
+}
+
+.scene-level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 14px;
+  border: 0;
+  background: rgb(6 6 6 / 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 200ms ease,
+    background 200ms ease;
+}
+
+.scene-level:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.scene-level:disabled {
+  cursor: progress;
+}
+
+.scene-level[data-active="true"] {
+  background: rgb(198 242 78 / 0.12);
+  color: var(--accent);
+}
+
+.scene-level[data-pending="true"] {
+  color: var(--fg);
+}
+
+.scene-level-name {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.scene-level-size {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The pixel dissolve played on the way in. Over the scene, and deliberately
+   UNDER the HUD: a cover that hides its own way out is a trap if the capture
+   never arrives. */
+.scene-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scene-hud,
+.scene-hint,
+.scene-readout {
+  z-index: 2;
+}
+
+/* Bottom-left truth panel: how many splats are loaded, and what is drawing
+   them. */
+.scene-readout {
+  position: absolute;
+  left: var(--pad);
+  bottom: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 40vw;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-shadow: var(--lift);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.scene-readout span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How to move. Gone the moment they do. */
+.scene-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pad) + 6px);
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  padding: 12px 20px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(6 6 6 / 0.5);
+  backdrop-filter: blur(8px);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-shadow: var(--lift);
+  pointer-events: none;
+  animation: scene-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 900ms;
+}
+
+.scene-hint b {
+  color: var(--fg);
+  font-weight: 700;
+  letter-spacing: 0.12em;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

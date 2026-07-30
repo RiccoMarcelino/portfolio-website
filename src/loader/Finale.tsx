@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react"
 import { FINALE, FINALE_ASIDES, ME, cycled } from "./copy"
+import LinkPreview from "./LinkPreview"
 import ScrambleText from "./text/ScrambleText"
 
 const MIN_DWELL_MS = 2400
@@ -85,15 +86,34 @@ export default function Finale({
         {ready ? FINALE.stages[FINALE.stages.length - 1].label : stageFor(progress)}
       </div>
 
-      <button
-        className="fin-enter"
-        data-ready={ready}
-        disabled={!ready}
-        onClick={onEnter}
-      >
-        <span className="fin-enter-label">{FINALE.enterLabel}</span>
+      {/* The gate. Until the bytes are in it is a dead frame; once they are it
+          becomes the link, and hovering it shows what is on the other side. */}
+      <div className="fin-gate" data-ready={ready}>
+        {ready ? (
+          <LinkPreview
+            title={FINALE.enterLabel}
+            onActivate={onEnter}
+            imageMode="custom"
+            customImage={{ src: ME.poster, alt: `${ME.name} — the capture` }}
+            previewWidth={344}
+            previewHeight={172}
+            radius={2}
+            shadowColor="rgba(0,0,0,0.55)"
+            textColor="var(--fg)"
+            underlineColor="var(--accent)"
+            font={{
+              fontFamily: "var(--display)",
+              fontWeight: 900,
+              fontSize: "clamp(34px, 6vw, 56px)",
+              letterSpacing: "-0.03em",
+              lineHeight: "1.1em",
+            }}
+          />
+        ) : (
+          <span className="fin-gate-waiting">{FINALE.enterLabel}</span>
+        )}
         <span className="fin-enter-hint">{FINALE.enterHint}</span>
-      </button>
+      </div>
     </div>
   )
 }

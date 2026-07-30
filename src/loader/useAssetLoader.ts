@@ -30,7 +30,18 @@ export type LoaderState = {
   done: boolean
   /** url → object URL of the downloaded body. */
   objectUrls: Record<string, string>
+  /** url → the body itself. Object URLs are revoked when this screen goes, so
+   *  the blobs are what actually survive the hand-off to the viewer: nothing
+   *  frees them but the garbage collector, once the viewer drops its last
+   *  reference. */
+  blobs: Record<string, Blob>
   errors: string[]
+}
+
+/** What the loading screen hands the viewer on its way out. */
+export type LoadedAssets = {
+  objectUrls: Record<string, string>
+  blobs: Record<string, Blob>
 }
 
 const SIM_DURATION_MS = 14000
@@ -43,6 +54,7 @@ export function useAssetLoader(assets: AssetSpec[]): LoaderState {
     totalBytes: assets.reduce((s, a) => s + (a.bytes ?? 0), 0),
     done: false,
     objectUrls: {},
+    blobs: {},
     errors: [],
   })
 
@@ -86,6 +98,7 @@ export function useAssetLoader(assets: AssetSpec[]): LoaderState {
     const totals = assets.map((a) => a.bytes ?? 0)
     const errors: string[] = []
     const urls: Record<string, string> = {}
+    const bodies: Record<string, Blob> = {}
 
     const recompute = () => {
       const total = totals.reduce((s, n) => s + n, 0)
@@ -114,6 +127,7 @@ export function useAssetLoader(assets: AssetSpec[]): LoaderState {
           const u = URL.createObjectURL(blob)
           created.push(u)
           urls[spec.url] = u
+          bodies[spec.url] = blob
           recompute()
           return
         }
@@ -139,6 +153,7 @@ export function useAssetLoader(assets: AssetSpec[]): LoaderState {
         const u = URL.createObjectURL(blob)
         created.push(u)
         urls[spec.url] = u
+        bodies[spec.url] = blob
         loaded[i] = totals[i]
         recompute()
       } catch (err) {
@@ -153,7 +168,7 @@ export function useAssetLoader(assets: AssetSpec[]): LoaderState {
     Promise.all(assets.map(fetchOne)).then(() => {
       if (cancelled) return
       rawRef.current = 1
-      setState((s) => ({ ...s, done: true, objectUrls: urls, errors }))
+      setState((s) => ({ ...s, done: true, objectUrls: urls, blobs: bodies, errors }))
     })
 
     return () => {

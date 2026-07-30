@@ -26,6 +26,10 @@ export const ME = {
   sceneSizeMb: 300,
   /** TODO: how many times you re-shot the capture before it worked. */
   retakes: 6,
+  /** TODO: a still of the capture, revealed when ENTER is hovered. Drop one in
+   *  `public/` and point at it, e.g. "/poster.jpg". Left empty the panel holds
+   *  a placeholder rather than a broken image. */
+  poster: "",
 }
 
 /* ────────────────────────────────────────────────────────────────────────── */

@@ -10,7 +10,10 @@ dist-ssr/
 npm-debug.log*
 
 # Captures are hundreds of MB — keep them out of git.
-# Use Git LFS or a CDN/object store and reference them from src/loader/assets.ts
+# Use Git LFS or a CDN/object store and reference them from src/loader/models.ts
+splats/
 public/assets/*.splat
 public/assets/*.ksplat
 public/assets/*.ply
+public/assets/*.spz
+.originkit/

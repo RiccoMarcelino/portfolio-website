@@ -2,10 +2,11 @@
  * LoadingScreen — the whole opening act.
  *
  * Layers, back to front:
- *   1. InteractiveField   cursor-reactive dot grid + click ripples
- *   2. the current scene   chosen by useSceneDirector
- *   3. the HUD             always-on corner data + the interaction ticker
- *   4. Finale              real progress bar, then the ENTER gate
+ *   1. Vortex              WebGL particle tornado, the deepest layer
+ *   2. InteractiveField    cursor-reactive dot grid + click ripples
+ *   3. the current scene   chosen by useSceneDirector
+ *   4. the HUD             always-on corner data + the interaction ticker
+ *   5. Finale              real progress bar, then the ENTER gate
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -19,11 +20,14 @@ import {
   SPRING_WORDS,
   cycled,
 } from "./copy"
+import BlackHole from "../components/originkit/ui/blackhole"
 import Explain from "./Explain"
 import Finale from "./Finale"
 import InteractiveField from "./InteractiveField"
+import Vortex from "./Vortex"
+import { dealBackdrop } from "./backdrop"
 import { ASSETS } from "./assets"
-import { useAssetLoader } from "./useAssetLoader"
+import { useAssetLoader, type LoadedAssets } from "./useAssetLoader"
 import { useSceneDirector } from "./useSceneDirector"
 import FlickerText from "./text/FlickerText"
 import MeshText from "./text/MeshText"
@@ -34,8 +38,9 @@ import TypeLines from "./text/TypeLines"
 const NUDGE_INTERVAL_MS = 4200
 
 type Props = {
-  /** Called once the visitor clicks ENTER. Hand-off point to the 3D scene. */
-  onEnter: (objectUrls: Record<string, string>) => void
+  /** Called once the visitor clicks ENTER. Hand-off point to the 3D scene:
+   *  everything downloaded goes with it, so the viewer starts from memory. */
+  onEnter: (assets: LoadedAssets) => void
 }
 
 export default function LoadingScreen({ onEnter }: Props) {
@@ -43,6 +48,8 @@ export default function LoadingScreen({ onEnter }: Props) {
   const { entry, cycle, finale, elapsedMs } = useSceneDirector(loader.done)
   const [leaving, setLeaving] = useState(false)
   const [nudge, setNudge] = useState(0)
+  // Drawn once, at mount. A replay remounts this component, so it draws again.
+  const [backdrop] = useState(dealBackdrop)
 
   // The interaction ticker runs on its own clock, independent of scenes.
   useEffect(() => {
@@ -91,7 +98,10 @@ export default function LoadingScreen({ onEnter }: Props) {
   const handleEnter = () => {
     setLeaving(true)
     // Let the exit transition play before unmounting the loader.
-    setTimeout(() => onEnter(loader.objectUrls), 900)
+    setTimeout(
+      () => onEnter({ objectUrls: loader.objectUrls, blobs: loader.blobs }),
+      900
+    )
   }
 
   const pct = Math.round(loader.progress * 100)
@@ -99,6 +109,20 @@ export default function LoadingScreen({ onEnter }: Props) {
 
   return (
     <div className="ls-root" data-leaving={leaving}>
+      {/* Whichever motion field this visit drew, on whatever settings. It sits
+          under the dot field, so its black background only ever replaces the
+          page's own. */}
+      <div className="backdrop-layer" aria-hidden>
+        {backdrop.kind === "vortex" ? (
+          <Vortex {...backdrop.props} />
+        ) : (
+          <BlackHole {...backdrop.props} style={{ width: "100%", height: "100%" }} />
+        )}
+      </div>
+
+      {/* Holds the backdrop back everywhere text lands. */}
+      <div className="scrim" data-backdrop={backdrop.kind} aria-hidden />
+
       <InteractiveField progress={loader.progress} />
 
       <div className="ls-stage">{finale ? null : scene}</div>
