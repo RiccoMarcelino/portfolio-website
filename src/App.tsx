@@ -8,30 +8,27 @@ export default function App() {
   // be replayed without a page refresh while you are tuning it.
   const [run, setRun] = useState(0)
 
-  if (!entered) {
-    return (
-      <>
-        <LoadingScreen key={run} onEnter={() => setEntered(true)} />
-        <Analytics />
-      </>
-    )
-  }
-
-  // ── Landing page: intentionally empty ───────────────────────────────────
-  // The gaussian-splat viewer mounts here later. Until then the only thing
-  // past the gate is a way back into the loading sequence.
   return (
-    <main className="site">
-      <button
-        className="site-replay"
-        onClick={() => {
-          setEntered(false)
-          setRun((r) => r + 1)
-        }}
-      >
-        replay loading sequence
-      </button>
+    <>
+      {!entered ? (
+        <LoadingScreen key={run} onEnter={() => setEntered(true)} />
+      ) : (
+        // ── Landing page: intentionally empty ─────────────────────────────
+        // The gaussian-splat viewer mounts here later. Until then the only
+        // thing past the gate is a way back into the loading sequence.
+        <main className="site">
+          <button
+            className="site-replay"
+            onClick={() => {
+              setEntered(false)
+              setRun((r) => r + 1)
+            }}
+          >
+            replay loading sequence
+          </button>
+        </main>
+      )}
       <Analytics />
-    </main>
+    </>
   )
 }
